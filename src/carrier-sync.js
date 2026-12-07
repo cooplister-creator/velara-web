@@ -13,6 +13,20 @@ export function setConnection(url,token){
 }
 export function clearConnection(){config=null;}
 export function shippingLine(bill){const prefix=cleanBill(bill).slice(0,4);return prefix==='SNKO'?'Sinokor':prefix==='HASL'?'Heung-A':'';}
+function responseProblem(payload){
+ if(!payload||typeof payload!=='object'||Array.isArray(payload))return 'Ответ сервиса: JSON не является объектом.';
+ const msg=[payload.error,payload.message,payload.code,payload.status].filter(v=>typeof v==='string').join(' ');
+ if(payload.ok!==true){
+  if(/token|unauthori[sz]ed|forbidden|invalid key|access denied|неверн.{0,15}(токен|парол)|доступ запрещ|авторизац/i.test(msg))return 'Ответ сервиса: отказ в авторизации. Проверьте токен именно этого скрипта.';
+  if(/action|unknown method|missing parameter|unsupported|параметр|неизвестн.{0,15}(команд|действ)/i.test(msg))return 'Ответ сервиса: другой протокол запроса (action или параметры). Нужен исходник doGet(e).';
+  if(/quota|too many|limit|квот|лимит/i.test(msg))return 'Ответ сервиса: ограничение квоты или частоты запросов.';
+  if(payload.ok===false)return 'Ответ сервиса: ok=false. Сервер отклонил запрос; нужен исходник doGet(e).';
+  if(!Object.prototype.hasOwnProperty.call(payload,'ok'))return 'Ответ сервиса: отсутствует поле ok. Возможно, подключён другой скрипт.';
+  return 'Ответ сервиса: поле ok имеет неожиданный тип. Нужен исходник doGet(e).';
+ }
+ if(!Array.isArray(payload.items))return 'Ответ сервиса: ok=true, но отсутствует массив items. Нужен исходник doGet(e).';
+ return '';
+}
 export async function queryLines(bills,onProgress=()=>{}){
  if(!config)throw Error('Сначала настройте подключение');
  const unique=[...new Set(bills.map(cleanBill))].filter(b=>billValid(b)&&shippingLine(b)),result=new Map(),errors=[];
@@ -20,10 +34,10 @@ export async function queryLines(bills,onProgress=()=>{}){
  for(let i=0;i<unique.length;i+=8){const batch=unique.slice(i,i+8);onProgress(Math.min(i+8,unique.length),unique.length);
   try{const url=new URL(config.url);url.searchParams.set('token',config.token);url.searchParams.set('bills',batch.join(','));
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),65000);
-   let payload;try{const res=await fetch(url,{signal:controller.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});if(!res.ok)throw Error('HTTP '+res.status);payload=await res.json();}finally{clearTimeout(timer)}
-   if(payload?.ok!==true||!Array.isArray(payload.items))throw Error('Сервис не вернул ожидаемый JSON. Проверьте доступ, токен и версию скрипта.');
+   let payload;try{const res=await fetch(url,{signal:controller.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});if(!res.ok)throw Error('HTTP '+res.status);try{payload=await res.json();}catch{throw Error('Ответ сервиса: не JSON (возможно, страница входа Google или ошибка развёртывания).');}}finally{clearTimeout(timer)}
+   const problem=responseProblem(payload);if(problem)throw Error(problem);
    for(const item of payload.items){const b=cleanBill(item?.bill);if(batch.includes(b)&&!result.has(b))result.set(b,item);}
-  }catch(e){errors.push(batch.join(', ')+': '+(e.name==='AbortError'?'тайм-аут':e.message==='Failed to fetch'?'сеть/CORS':/^(HTTP \d+|Сервис не вернул)/.test(e.message)?e.message:'ошибка запроса или формата ответа'));}
+  }catch(e){errors.push(batch.join(', ')+': '+(e.name==='AbortError'?'тайм-аут':e.message==='Failed to fetch'?'сеть/CORS':/^(HTTP \d+|Ответ сервиса:)/.test(e.message)?e.message:'ошибка запроса или формата ответа'));}
  }
  return {result,errors};
 }
