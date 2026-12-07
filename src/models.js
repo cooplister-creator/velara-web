@@ -1,0 +1,9 @@
+export const rateTypes = ['Морской фрахт','Порт','ЖД','Автодоставка'];
+export const statuses = ['Бронирование','В море','В порту','На ЖД','Автодоставка','Доставлен'];
+export const id = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+export const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+export const dateValid = s => !s || (/^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s);
+export function containerValid(v){const s=v.toUpperCase().replace(/[ -]/g,'');if(!/^[A-Z]{3}[UJZ]\d{7}$/.test(s))return false;const letters='0123456789A?BCDEFGHIJK?LMNOPQRSTU?VWXYZ';return [...s.slice(0,10)].reduce((n,c,i)=>n+letters.indexOf(c)*2**i,0)%11%10===Number(s[10]);}
+export function rateStatus(r){return r.archived?'Архив':r.validFrom>today()?'Будущая':r.validTo&&r.validTo<today()?'Истекла':'Действует';}
+export function validateRate(r){if(!rateTypes.includes(r.type)||!['contractor','origin','destination'].every(k=>r[k]?.trim()))throw Error('Заполните вид услуги, подрядчика и маршрут');r.price=String(r.price).trim().replace(',','.');if(!/^\d+(\.\d+)?$/.test(r.price)||r.price.length>24)throw Error('Некорректная стоимость');if(!['RUB','USD','CNY','EUR'].includes(r.currency))throw Error('Некорректная валюта');if(!r.validFrom||!dateValid(r.validFrom)||!dateValid(r.validTo)||r.validTo&&r.validTo<r.validFrom)throw Error('Проверьте даты действия');return r;}
+export function validateShipment(r){if(!r.container&&!r.bill&&!r.booking)throw Error('Введите контейнер, коносамент или бронирование');if(r.container&&!containerValid(r.container))throw Error('Некорректный номер ISO 6346');if(!['etd','eta','atd','ata'].every(k=>dateValid(r[k])))throw Error('Проверьте даты');r.container=(r.container||'').toUpperCase().replace(/[ -]/g,'');return r;}
