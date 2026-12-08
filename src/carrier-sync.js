@@ -1,3 +1,4 @@
+import {recordLineChanges} from './line-changes.js';
 import {dateValid,containerValid} from './models.js';
 import {cleanBill,cleanContainer,billValid,isoDate,lineForBill} from './tracking-import.js';
 import {trkPort} from './tracking-parsers.js';
@@ -67,9 +68,9 @@ export function linePlan(rows,results,now=Date.now(),all=rows){
   const own=cleanContainer(r.container),cs=validContainers(it),next=lineUpdate(r,it,now);if(!next.patch){notes.push(bill+': '+next.note);continue;}
   if(next.note)notes.push(bill+': '+next.note);
   if(!own&&cs.size){const fresh=[...cs.keys()].filter(c=>!known.has(bill+'|'+c));if(fresh.length){
-    for(const [i,no] of fresh.entries()){const base=i===0?{...r,container:no}:{bill,container:no,status:r.status||'Бронирование'};const upd=lineUpdate(base,it,now);if(upd.patch){ops.push({row:{...base,...upd.patch},expected:i===0?r.revision:undefined});known.add(bill+'|'+no);}}
+    for(const [i,no] of fresh.entries()){const base=i===0?{...r,container:no}:{bill,container:no,status:r.status||'Бронирование'};const upd=lineUpdate(base,it,now);if(upd.patch){ops.push({row:recordLineChanges(i===0?r:{},{...base,...upd.patch},now),expected:i===0?r.revision:undefined});known.add(bill+'|'+no);}}
    }else{notes.push(bill+': контейнеры уже есть; пустая строка сохранена');}
-  }else ops.push({row:{...r,...next.patch},expected:r.revision});
+  }else ops.push({row:recordLineChanges(r,{...r,...next.patch},now),expected:r.revision});
  }
  return {ops,notes};
 }

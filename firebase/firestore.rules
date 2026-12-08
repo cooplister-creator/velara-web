@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function role() { return get(/databases/$(database)/documents/users/$(me())).data.role; }
+    function active() { return signed() && role() in ['employee','admin','developer']; }
+    function manager() { return signed() && role() in ['admin','developer']; }
+    function roomMember(id) { return active() && me() in get(/databases/$(database)/documents/rooms/$(id)).data.members; }
+    match /users/{uid} {
+      allow get: if signed() && (me() == uid || manager() || (active() && resource.data.role in ['employee','admin','developer']));
+      allow list: if manager() || (active() && resource.data.role in ['employee','admin','developer']);
+      allow create: if signed() && me() == uid && request.resource.data.keys().hasOnly(['email','role']) && request.resource.data.role == 'pending' && request.resource.data.email == request.auth.token.email;
+      allow update: if manager() && me() != uid && resource.data.role in ['pending','employee','blocked'] && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']) && request.resource.data.role in ['pending','employee','blocked'];
+    }
+    function versionedCreate(collection, id) {
+      return request.resource.data.revision == 1 && request.resource.data.updatedBy == me() && getAfter(/databases/$(database)/documents/$(collection)/$(id)/history/1).data == request.resource.data;
+    }
+    function versionedUpdate(collection, id) {
+      return request.resource.data.revision == resource.data.revision + 1 && request.resource.data.updatedBy == me() && getAfter(/databases/$(database)/documents/$(collection)/$(id)/history/$(string(request.resource.data.revision))).data == request.resource.data;
+    }
+    function validRate() {
+      return request.resource.data.type in ['Морской фрахт','ЖД','Порт','Автодоставка'] && request.resource.data.currency in ['RUB','USD','CNY','EUR'] && request.resource.data.price is string && request.resource.data.price.matches('^[0-9]+([.][0-9]+)?$') && request.resource.data.contractor is string && request.resource.data.origin is string && request.resource.data.destination is string;
+    }
+    match /rates/{id} {
+      allow read: if active();
+      allow create: if manager() && validRate() && versionedCreate('rates', id);
+      allow update: if manager() && validRate() && versionedUpdate('rates', id);
+      match /history/{revision} {
+        allow read: if active();
+        allow create: if manager() && request.resource.data == getAfter(/databases/$(database)/documents/rates/$(id)).data && revision == string(request.resource.data.revision);
+      }
+    }
+    match /shipments/{id} {
+      allow read: if active();
+      allow create: if active() && versionedCreate('shipments', id);
+      allow update: if active() && versionedUpdate('shipments', id);
+      match /history/{revision} {
+        allow read: if active();
+        allow create: if active() && request.resource.data == getAfter(/databases/$(database)/documents/shipments/$(id)).data && revision == string(request.resource.data.revision);
+      }
+    }
+    match /rooms/{id} {
+      allow read: if active() && me() in resource.data.members;
+      allow create: if active() && request.resource.data.createdBy == me() && request.resource.data.members is list && me() in request.resource.data.members && request.resource.data.members.size() <= 50 && request.resource.data.type in ['personal','group','shipment'] && (request.resource.data.type != 'personal' || request.resource.data.members.size() == 2) && request.resource.data.title is string;
+      match /messages/{message} {
+        allow read: if roomMember(id);
+        allow create: if roomMember(id) && request.resource.data.keys().hasOnly(['text','senderId','sender','createdAt','replyTo']) && request.resource.data.senderId == me() && request.resource.data.sender == request.auth.token.email && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000 && request.resource.data.createdAt is int && request.resource.data.replyTo is string;
+      }
+    }
+  }
+}
