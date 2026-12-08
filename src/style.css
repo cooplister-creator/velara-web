@@ -5,3 +5,5 @@
 .carrier-link{color:var(--gold);font-size:12px;padding:5px 8px}.line-time{display:block;padding:5px;font-size:10px;color:var(--muted)}
 
 .tracking-table td.line-changed{background:rgba(198,139,8,.18);box-shadow:inset 0 -2px #c68b08}.tracking-table td.line-overdue{box-shadow:inset 0 -2px #e66b6b}.event-list{display:flex;flex-direction:column;gap:10px}.event-list .settings-card{padding:12px}
+
+.pwa-update{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 12px;background:var(--raised);border-bottom:1px solid var(--gold);color:var(--gold);font-size:13px}.pwa-update button{font-size:12px}.sidebar button{min-height:42px}@media(max-width:700px){.shell{padding-bottom:calc(75px + env(safe-area-inset-bottom,0px))}.sidebar{height:calc(66px + env(safe-area-inset-bottom,0px));padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}.tracking-workspace{padding:10px}.tracking-toolbar button{min-height:38px}.tracking-table input:not([type=checkbox]),.tracking-table select{font-size:13px;min-height:38px}.topbar{flex-wrap:wrap}.mode{font-size:12px}#toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}}

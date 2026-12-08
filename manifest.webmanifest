@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "VELARA Logistics",
+  "short_name": "VELARA",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b2038",
+  "theme_color": "#052B62",
+  "icons": [
+    {
+      "src": "assets/pwa-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
