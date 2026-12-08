@@ -1,7 +1,8 @@
 let deferredInstall=null;
-const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const native=()=>/VelaraAndroid\//.test(navigator.userAgent);
+const installed=()=>native()||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 export function installControl(el,btn,version){
- const note=el('p',{},installed()?'VELARA установлена как приложение. Интерфейс обновляется через Web.':'На Android откройте сайт в Chrome → ⋮ → Установить приложение / Добавить на главный экран.');
+ const note=el('p',{},native()?'Обычное приложение Android. Интерфейс обновляется через Web.':installed()?'VELARA установлена как приложение. Интерфейс обновляется через Web.':'На Android откройте сайт в Chrome → ⋮ → Установить приложение / Добавить на главный экран.');
  const b=btn('Установить VELARA',async()=>{
   if(deferredInstall){const prompt=deferredInstall;deferredInstall=null;await prompt.prompt();await prompt.userChoice;return;}
   alert('В Chrome откройте меню ⋮ → Установить приложение или Добавить на главный экран.');
