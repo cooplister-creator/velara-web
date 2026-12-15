@@ -3,16 +3,31 @@ import {dateValid,containerValid} from './models.js';
 import {cleanBill,cleanContainer,billValid,isoDate,lineForBill} from './tracking-import.js';
 import {trkPort} from './tracking-parsers.js';
 export const carrierSites={'Sinokor':'https://ebiz.sinokor.co.kr/Tracking','Heung-A':'https://ebiz.heungaline.com/Tracking'};
-let config=null;
+import {rememberCarrier,readCarrier,forgetCarrier} from './carrier-vault.js';
+let config=null, owner='', epoch=0, restored=false, remembered=false;
+export function setCarrierOwner(uid){uid=uid||'';if(uid!==owner){owner=uid;config=null;restored=false;remembered=false;epoch++;}}
+export async function restoreConnection(uid){
+ if(!uid||owner!==uid||restored)return;
+ const e=epoch;try{const saved=await readCarrier(uid);if(e!==epoch||uid!==owner||config)return;if(saved){setConnection(saved.url,saved.token);remembered=true;}restored=true;}catch{if(e===epoch)restored=true;}
+}
+export async function saveConnection(url,token,remember){
+ if(!owner)throw Error('Сначала войдите в аккаунт');
+ const uid=owner;setConnection(url,token);restored=true;const e=++epoch, saved={...config};
+ try{if(remember)await rememberCarrier(uid,saved);else await forgetCarrier(uid);
+ if(e!==epoch||uid!==owner){if(uid!==owner)await forgetCarrier(uid);return false;}remembered=remember;return true;
+ }catch{if(e===epoch)remembered=false;return false;}
+}
+export async function disconnectCarrier(){const uid=owner;clearConnection();await forgetCarrier(uid);}
+export async function signOutCarrier(){const uid=owner;setCarrierOwner('');await forgetCarrier(uid);}
 const str=v=>typeof v==='string'?v.trim():'';
-export const getConnection=()=>config?{url:config.url}:null;
+export const getConnection=()=>config?{url:config.url,remembered}:null;
 export function setConnection(url,token){
  const u=new URL(url.trim());
  if(u.protocol!=='https:'||u.hostname!=='script.google.com'||!/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(u.pathname)||u.username||u.password||u.search||u.hash)throw Error('Укажите HTTPS-адрес Google Apps Script /exec без параметров');
  if(!token.trim())throw Error('Укажите токен существующего сервиса');
  config={url:u.href,token:token.trim()};
 }
-export function clearConnection(){config=null;}
+export function clearConnection(){config=null;remembered=false;restored=true;epoch++;}
 export function shippingLine(bill){const prefix=cleanBill(bill).slice(0,4);return prefix==='SNKO'?'Sinokor':prefix==='HASL'?'Heung-A':'';}
 function responseProblem(payload){
  if(!payload||typeof payload!=='object'||Array.isArray(payload))return 'Ответ сервиса: JSON не является объектом.';
@@ -30,16 +45,18 @@ function responseProblem(payload){
 }
 export async function queryLines(bills,onProgress=()=>{}){
  if(!config)throw Error('Сначала настройте подключение');
+ const connection=config,requestEpoch=epoch;
  const unique=[...new Set(bills.map(cleanBill))].filter(b=>billValid(b)&&shippingLine(b)),result=new Map(),errors=[];
  if(!unique.length)throw Error('Нет номеров B/L Sinokor (SNKO) или Heung-A (HASL)');
  for(let i=0;i<unique.length;i+=8){const batch=unique.slice(i,i+8);onProgress(Math.min(i+8,unique.length),unique.length);
-  try{const url=new URL(config.url);url.searchParams.set('token',config.token);url.searchParams.set('bills',batch.join(','));
+  try{if(requestEpoch!==epoch)throw Error('Подключение изменилось');const url=new URL(connection.url);url.searchParams.set('token',connection.token);url.searchParams.set('bills',batch.join(','));
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),65000);
    let payload;try{const res=await fetch(url,{signal:controller.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});if(!res.ok)throw Error('HTTP '+res.status);try{payload=await res.json();}catch{throw Error('Ответ сервиса: не JSON (возможно, страница входа Google или ошибка развёртывания).');}}finally{clearTimeout(timer)}
    const problem=responseProblem(payload);if(problem)throw Error(problem);
    for(const item of payload.items){const b=cleanBill(item?.bill);if(batch.includes(b)&&!result.has(b))result.set(b,item);}
   }catch(e){errors.push(batch.join(', ')+': '+(e.name==='AbortError'?'тайм-аут':e.message==='Failed to fetch'?'сеть/CORS':/^(HTTP \d+|Ответ сервиса:)/.test(e.message)?e.message:'ошибка запроса или формата ответа'));}
  }
+ if(requestEpoch!==epoch)throw Error('Подключение изменилось. Повторите запрос.');
  return {result,errors};
 }
 function asDate(v){v=str(v);return isoDate(v)||(/^\d{4}-\d{2}-\d{2}[T ]/.test(v)&&dateValid(v.slice(0,10))?v.slice(0,10):'');}
