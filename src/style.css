@@ -21,3 +21,18 @@ body{font-variant-numeric:tabular-nums}button,input,select,textarea{transition:b
 .tracking-table .tracking-actions{position:sticky;left:0;z-index:2;background:var(--panel,var(--surface,#fff));min-width:42px}.tracking-table thead .tracking-actions{z-index:3}.notification-item .row-actions{justify-content:flex-end}
 
 .tracking-summary{grid-template-columns:repeat(4,minmax(0,1fr));max-width:860px}.trash-time{color:var(--muted);font-size:12px;white-space:nowrap}@media(max-width:700px){.tracking-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* iOS/iPadOS home-screen app: safe areas, touch controls, keyboard and scroll. */
+html[data-apple=true] body{overscroll-behavior-y:none}
+html[data-apple=true] .shell{min-height:100dvh}
+html[data-apple=true] .topbar{padding-top:calc(8px + env(safe-area-inset-top,0px));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+html[data-apple=true] .workspace{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+html[data-apple=true] input:not([type=checkbox]),html[data-apple=true] textarea,html[data-apple=true] select{font-size:16px!important}
+html[data-apple=true] .table-wrap,html[data-apple=true] .message-list,html[data-apple=true] dialog{-webkit-overflow-scrolling:touch}
+html[data-apple=true] dialog{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);width:min(780px,calc(100vw - 24px));overscroll-behavior:contain}
+html[data-apple=true] .auth-card{margin-top:max(24px,env(safe-area-inset-top));margin-bottom:max(24px,env(safe-area-inset-bottom))}
+html[data-apple=true] .refresh-control{font-size:21px;line-height:1}
+html[data-apple=true] #toast{bottom:calc(82px + env(safe-area-inset-bottom,0px));max-width:92vw;white-space:normal}
+html[data-apple=true] .section-head{flex-wrap:wrap}
+html[data-apple=true] .notification-item p{overflow-wrap:anywhere}
+@media(max-width:700px){html[data-apple=true] .topbar{flex-wrap:wrap;gap:5px}html[data-apple=true] .account{display:none}html[data-apple=true] .topbar .mode{font-size:11px;min-width:0}html[data-apple=true] .topbar button{min-height:44px}html[data-apple=true] .sidebar{height:calc(64px + env(safe-area-inset-bottom,0px));padding-bottom:calc(5px + env(safe-area-inset-bottom,0px));padding-left:max(5px,env(safe-area-inset-left));padding-right:max(5px,env(safe-area-inset-right))}html[data-apple=true] .shell{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}html[data-apple=true] .settings-card button,html[data-apple=true] .row-actions button,html[data-apple=true] .action-list button{min-height:44px}html[data-apple=true] .shipment-fields{grid-template-columns:1fr 1fr}html[data-apple=true] .shipment-fields label{overflow:hidden}html[data-apple=true] .message-list{height:clamp(180px,35dvh,450px)}}

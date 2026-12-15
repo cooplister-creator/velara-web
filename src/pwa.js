@@ -1,13 +1,15 @@
+import {appleMobile,standalone,appleInstallText} from './platform.js';
 let deferredInstall=null;
 const native=()=>/VelaraAndroid\//.test(navigator.userAgent);
-const installed=()=>native()||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const installed=()=>native()||standalone();
 export function installControl(el,btn,version){
- const note=el('p',{},native()?'Обычное приложение Android. Интерфейс обновляется через Web.':installed()?'VELARA установлена как приложение. Интерфейс обновляется через Web.':'На Android откройте сайт в Chrome → ⋮ → Установить приложение / Добавить на главный экран.');
+ const apple=appleMobile();const note=el('p',{},native()?'Обычное приложение Android. Интерфейс обновляется через Web.':installed()?'VELARA установлена как приложение. Обновления поступают через Web.':apple?appleInstallText():'В Chrome или Edge откройте меню → Установить приложение / Добавить на главный экран.');
  const b=btn('Установить VELARA',async()=>{
+  if(apple){alert(appleInstallText());return;}
   if(deferredInstall){const prompt=deferredInstall;deferredInstall=null;await prompt.prompt();await prompt.userChoice;return;}
   alert('В Chrome откройте меню ⋮ → Установить приложение или Добавить на главный экран.');
  });
- return el('div',{class:'settings-card'},el('h2',{},'Приложение и обновления'),el('p',{},'Версия '+version+' · единый интерфейс Web и Android'),note,installed()?null:b,btn('Проверить обновление',()=>checkVersion(version,true)));
+ return el('div',{class:'settings-card'},el('h2',{},'Приложение и обновления'),el('p',{},'WEB '+version+' · Windows, iPhone и iPad'),note,installed()?null:b,btn('Проверить обновление',()=>checkVersion(version,true)));
 }
 function showUpdate(version){
  if(document.querySelector('#pwa-update'))return;
@@ -28,9 +30,11 @@ async function checkVersion(current,manual=false){
  }catch{if(manual)alert('Не удалось проверить обновление. Проверьте интернет.');}
 }
 export function initPwa(current){
+ document.documentElement.dataset.apple=String(appleMobile());document.documentElement.dataset.standalone=String(standalone());
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
  window.addEventListener('appinstalled',()=>{deferredInstall=null;});
  if('serviceWorker' in navigator)navigator.serviceWorker.register(new URL('../sw.js',import.meta.url),{updateViaCache:'none'}).catch(e=>console.warn('VELARA service worker:',e.message));
- const check=()=>{if(document.visibilityState==='visible')checkVersion(current);};
+ const check=()=>{if(document.visibilityState==='visible'){checkVersion(current);navigator.serviceWorker?.getRegistration().then(r=>r?.update()).catch(()=>{});}};
+ window.addEventListener('pageshow',check);
  document.addEventListener('visibilitychange',check);window.addEventListener('online',check);setInterval(check,300000);check();
 }

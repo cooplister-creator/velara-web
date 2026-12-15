@@ -28,5 +28,6 @@ self.addEventListener('push',event=>{event.waitUntil((async()=>{
   if(owner.prefs?.[data.kind]===false){await log('Категория выключена');return}
   await self.registration.showNotification('VELARA',{body:'Новое рабочее уведомление',tag:'velara-'+data.event,icon:new URL('assets/icon.png',self.registration.scope).href,data:{velara:true}});
   await log('Системное уведомление передано браузеру');
+  try{const last=await pushState('badge');const ids=last?.uid===owner.uid?(last.events||[]):[];if(!ids.includes(data.event)){const count=(last?.uid===owner.uid?Number(last.count)||0:0)+1;await pushState('badge',{uid:owner.uid,count,events:[...ids,data.event].slice(-100)});await self.navigator.setAppBadge?.(count)}}catch{}
  }catch(e){await log('Ошибка обработки PUSH: '+String(e?.name||'Error'))}
  })())});

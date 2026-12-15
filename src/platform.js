@@ -1,0 +1,6 @@
+// iPadOS may report a desktop Mac user agent.
+export function appleMobile(nav=globalThis.navigator){return !!nav&&(/iPhone|iPad|iPod/i.test(nav.userAgent||'')||(/Macintosh|MacIntel/i.test((nav.userAgent||'')+' '+(nav.platform||''))&&nav.maxTouchPoints>1));}
+export function standalone(nav=globalThis.navigator){return nav?.standalone===true||globalThis.matchMedia?.('(display-mode: standalone)').matches===true;}
+export function appleInstallText(){return 'Safari → Поделиться → На экран «Домой» → Добавить. Если есть переключатель «Открывать как веб-приложение», оставьте его включённым. Затем откройте VELARA с иконки.';}
+export function pushAvailability(){if(appleMobile()&&!standalone())return 'На iPhone/iPad сначала добавьте VELARA на экран «Домой» и запустите с иконки.';if(!globalThis.isSecureContext||!globalThis.Notification||!navigator.serviceWorker||!globalThis.PushManager)return 'Системные PUSH недоступны в этой среде. Для iPhone/iPad требуется iOS/iPadOS 16.4 или новее и запуск с главного экрана.';return '';}
+export function setIconBadge(count){try{const n=Math.max(0,Math.trunc(Number(count)||0));const task=n?navigator.setAppBadge?.(n):navigator.clearAppBadge?.();task?.catch(()=>{});}catch{}}
