@@ -13,6 +13,17 @@ service cloud.firestore {
       allow create: if signed() && me() == uid && request.resource.data.keys().hasOnly(['email','role']) && request.resource.data.role == 'pending' && request.resource.data.email == request.auth.token.email;
       allow update: if manager() && me() != uid && resource.data.role in ['pending','employee','blocked'] && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']) && request.resource.data.role in ['pending','employee','blocked'];
     }
+    match /users/{uid}/notificationReads/{event} {
+      allow read: if active() && me() == uid;
+      allow create, update: if active() && me() == uid && request.resource.data.keys().hasOnly(['readAt']) && request.resource.data.readAt is int && event.size() <= 500;
+    }
+    match /users/{uid}/notifications/{event} {
+      allow read: if active() && me() == uid;
+    }
+    match /users/{uid}/pushDevices/{device} {
+      allow read, delete: if signed() && me() == uid;
+      allow create, update: if active() && me() == uid && request.resource.data.keys().hasOnly(['token','platform','updatedAt']) && request.resource.data.token is string && request.resource.data.token.size() <= 4096 && request.resource.data.platform in ['android','web'] && request.resource.data.updatedAt is int;
+    }
     function versionedCreate(collection, id) {
       return request.resource.data.revision == 1 && request.resource.data.updatedBy == me() && getAfter(/databases/$(database)/documents/$(collection)/$(id)/history/1).data == request.resource.data;
     }

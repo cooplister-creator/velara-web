@@ -14,7 +14,7 @@ const choices={ownership:['','COC','SOC'],portState:['','Рейд','Причал
 const numOk=(v,integer=false)=>v===''||(integer?/^\d+$/:/^\d+(?:[.,]\d+)?$/).test(v);
 function fieldValue(key,v){v=v.trim();if(key==='container'){v=cleanContainer(v);if(v&&!containerValid(v))throw Error('Неверный контрольный номер контейнера');}if(key==='bill')v=cleanBill(v);if(key==='eta'&&!dateValid(v))throw Error('Некорректная дата');if(key==='weight'&&!numOk(v))throw Error('Вес должен быть числом');if(key==='places'&&!numOk(v,true))throw Error('Места должны быть целым числом');return v;}
 function downloadCSV(rows){const safe=v=>{const s=String(v??'');return '"'+(/^[=+\-@\t\r]/.test(s)?"'"+s:s).replace(/"/g,'""')+'"'};const data='\ufeff'+rows.map(r=>r.map(safe).join(';')).join('\r\n');saveText('VELARA-tracking.csv','text/csv',data);}
-export async function tracking(root,store,refresh){
+export async function tracking(root,store,refresh,focus=''){
  const connectionUid=store.user.uid;await restoreConnection(connectionUid);if(store.user?.uid!==connectionUid)return;
  let all=await store.list('shipments'),query='',archive=false,locked=false,preview=[],declarations=new Map();const selected=new Set(),inflight=new Set();let seen=Number(localStorage.getItem('velara.lineSeen.'+store.user.uid)||0);const bell=btn('Изменения',()=>showEvents());
  const wrap=el('div',{class:'table-wrap tracking-wrap'}),note=el('p',{class:'notice',role:'status'},'Загрузите коносаменты в PDF или добавьте номера списком. Для проверки по сайтам линий настройте подключение.'),counter=el('small',{}),pan=el('div',{class:'tracking-tools',hidden:true}),gtd=el('div',{class:'tracking-tools',hidden:true}),previewBox=el('div',{class:'tracking-tools',hidden:true});
@@ -76,5 +76,5 @@ export async function tracking(root,store,refresh){
  viewSwitch,actionMenu('Экспорт и выбор',[
  ['Копировать',async()=>{try{await copyText(exportRows().map(r=>r.join('\t')).join('\n'));report('Таблица скопирована')}catch(e){toast(e.message)}}],
  ['CSV',()=>downloadCSV(exportRows())],['Выбрать видимые',()=>{visible().forEach(r=>selected.add(r.id));draw()}],['Снять выбор',()=>{selected.clear();draw()}]
- ],'⋯'),counter),wrap,cards);draw();
+ ],'⋯'),counter),wrap,cards);if(focus){const r=all.find(x=>x.id===focus);if(r){archive=!active(r);query=r.container||r.bill||r.booking||'';}}draw();if(focus){const r=all.find(x=>x.id===focus);if(r)detail(r);}
 }
