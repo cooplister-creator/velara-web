@@ -1,0 +1,21 @@
+name: Web syntax checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check all JavaScript modules
+        run: |
+          for f in src/*.js sw.js; do
+            node --input-type=module --check < "$f" || exit 1
+          done
+          node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"
