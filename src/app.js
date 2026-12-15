@@ -1,9 +1,10 @@
 import {startNotifications,unreadCount,notificationScreen,notificationSettings} from './notifications.js';
+import {disableWebPush} from './web-push.js';
 import {initPwa,installControl} from './pwa.js';
 import {setCarrierOwner,signOutCarrier} from './carrier-sync.js';
 import {exportLocal,downloadBackup,migrateLocal} from './migration.js';
 import {WEB_VERSION,firebaseConfig,FIREBASE_ENABLED} from './config.js';import {localStore,cloudStore} from './store.js';import {el,btn,panel,table,toast,navIcon} from './ui.js';import {rates} from './rates.js';import {tracking} from './tracking.js';import {chat} from './chat.js';
-async function logout(){try{await signOutCarrier()}catch{toast('Не удалось удалить локальное сохранение. Очистите данные сайта.')}finally{await store.logout()}}
+async function logout(){try{await disableWebPush(store).catch(()=>{});await signOutCarrier()}catch{toast('Не удалось удалить локальное сохранение. Очистите данные сайта.')}finally{await store.logout()}}
 const app=document.querySelector('#app');let store,section='rates',serial=0,notificationDraw=null,focusRecord='';
 function updateBell(){const b=document.querySelector('#notification-bell');if(b)b.textContent='Уведомления'+(unreadCount()?' · '+unreadCount():'');if(section==='notifications')notificationDraw?.()}
 function openEvent(e){section=e.section;focusRecord=e.target||'';if(section==='chat')sessionStorage.setItem('velara.room',focusRecord);render()}

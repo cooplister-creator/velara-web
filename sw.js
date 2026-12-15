@@ -13,3 +13,9 @@ self.addEventListener('fetch',event=>{
 });
 
 self.addEventListener('notificationclick',event=>{if(!event.notification.data?.velara)return;event.notification.close();event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(async clients=>{const scope=self.registration.scope;const client=clients.find(c=>c.url.startsWith(scope));if(client){await client.focus();client.postMessage({type:'VELARA_NOTIFICATIONS'});}else await self.clients.openWindow(scope+'?notifications=1');}));});
+
+async function pushOwner(){
+ const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('velara-web-push-state',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+ try{return await new Promise((resolve,reject)=>{const tx=db.transaction('state','readonly'),r=tx.objectStore('state').get('owner');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}finally{db.close()}
+}
+self.addEventListener('push',event=>{event.waitUntil((async()=>{try{const data=event.data?.json()?.data,owner=await pushOwner();if(!data||!owner||data.uid!==owner.uid||owner.prefs?.[data.kind]===false||!data.event)return;await self.registration.showNotification('VELARA',{body:'Новое рабочее уведомление',tag:'velara-'+data.event,icon:'assets/icon.png',data:{velara:true}})}catch{}})())});
