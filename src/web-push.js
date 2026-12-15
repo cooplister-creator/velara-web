@@ -30,3 +30,13 @@ export async function disableWebPush(store){
  try{const base='https://www.gstatic.com/firebasejs/11.1.0/',[A,M]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-messaging.js')]);if(await M.isSupported())await M.deleteToken(messaging||M.getMessaging(A.getApp()));}catch{}
  }
 }
+
+export async function pushDiagnostics(){
+ const [owner,diagnostic]=await Promise.all([state('readonly',s=>s.get('owner')),state('readonly',s=>s.get('diagnostic'))]);
+ return 'Разрешение: '+(globalThis.Notification?.permission||'нет поддержки')+'; регистрация: '+(owner?'есть':'нет')+'; '+(diagnostic?new Date(diagnostic.at).toLocaleString('ru')+' — '+diagnostic.status:'входящий PUSH ещё не зафиксирован');
+}
+export async function testDesktopNotification(){
+ if(!globalThis.Notification||await Notification.requestPermission()!=='granted')throw Error('Браузер не разрешил уведомления');
+ const reg=await navigator.serviceWorker.ready;
+ await reg.showNotification('VELARA — проверка',{body:'Локальная проверка уведомлений компьютера',icon:new URL('assets/icon.png',reg.scope).href,tag:'velara-local-test',data:{velara:true}});
+}

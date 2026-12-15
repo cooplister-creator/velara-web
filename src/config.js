@@ -1,4 +1,4 @@
-export const WEB_VERSION = '0.9.1';
+export const WEB_VERSION = '0.9.2';
 // Публичная клиентская конфигурация отдельного проекта VELARA.
 export const firebaseConfig = {
   apiKey: "AIzaSyDiSfR0Wly7RHlPYtFsB6fdfjbw2ONqFNA",
