@@ -17,3 +17,5 @@ body{font-variant-numeric:tabular-nums}button,input,select,textarea{transition:b
 @media(prefers-reduced-motion:reduce){button,input,select,textarea{transition:none}}
 
 .notification-list{display:grid;gap:9px;max-width:880px}.notification-item.unread{border-left:3px solid var(--gold)}.notification-heading{display:flex;justify-content:space-between;gap:10px}.notification-item button{align-self:flex-end}.notification-item p{overflow-wrap:anywhere}#notification-bell{color:var(--gold)}
+
+.tracking-table .tracking-actions{position:sticky;left:0;z-index:2;background:var(--panel,var(--surface,#fff));min-width:42px}.tracking-table thead .tracking-actions{z-index:3}.notification-item .row-actions{justify-content:flex-end}
